@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/resources.py": {
+      "includeFiles": "resources/**",
+      "excludeFiles": "{exploded images/**,exploded images 2/**,audio/**,font/**,instructor/**}"
+    }
+  }
+}

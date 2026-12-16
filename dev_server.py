@@ -3,16 +3,11 @@ import mimetypes
 import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
+from resource_catalog import get_resource_groups
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-RESOURCE_ROOT = PROJECT_ROOT / "resources"
-RESOURCE_GROUPS = {
-    "ACS": "acs",
-    "ACE": "ace",
-    "Guides": "guides",
-}
 
 
 class ProjectRequestHandler(SimpleHTTPRequestHandler):
@@ -27,35 +22,7 @@ class ProjectRequestHandler(SimpleHTTPRequestHandler):
 
     def send_resource_catalog(self):
         try:
-            groups = {}
-            for label, folder_name in RESOURCE_GROUPS.items():
-                folder = RESOURCE_ROOT / folder_name
-                if not folder.is_dir():
-                    raise FileNotFoundError(f"Missing resource folder: {folder}")
-
-                files = []
-                for path in folder.rglob("*"):
-                    if not path.is_file() or path.is_symlink():
-                        continue
-
-                    relative_path = path.relative_to(PROJECT_ROOT).as_posix()
-                    suffix = path.suffix.lstrip(".").upper()
-                    files.append(
-                        {
-                            "name": path.name,
-                            "type": suffix or "FILE",
-                            "url": "/" + quote(relative_path, safe="/"),
-                        }
-                    )
-
-                groups[label] = sorted(
-                    files,
-                    key=lambda item: (
-                        item["name"].casefold() != "intro_acs.pptx" if label == "ACS" else False,
-                        item["name"].casefold(),
-                        item["url"].casefold(),
-                    ),
-                )
+            groups = get_resource_groups()
         except OSError as error:
             self.send_error(500, f"Could not scan resource folders: {error}")
             return
