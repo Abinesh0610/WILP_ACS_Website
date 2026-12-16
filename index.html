@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050607">
+  <title>ACS_LAB — Automotive Control Systems</title>
+  <style>
+    @font-face {
+      font-family: "Megazine Poster";
+      src: url("./font/MegazinePosterDEMO-Regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #050607;
+      color: #f5f7f8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: #050607;
+      scroll-behavior: auto;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: #050607;
+    }
+
+    .sequence {
+      position: relative;
+      height: 800vh;
+      background: #050607;
+    }
+
+    .stage {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      isolation: isolate;
+      background: #050607;
+    }
+
+    .sequence-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      height: 100svh;
+      object-fit: cover;
+      background: #050607;
+    }
+
+    .stage::after {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.53), transparent 68%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.48), transparent 32%);
+    }
+
+    .topbar,
+    .story-card,
+    .scroll-cue {
+      position: absolute;
+      z-index: 2;
+    }
+
+    .topbar {
+      top: clamp(24px, 4.5vh, 48px);
+      left: clamp(24px, 6vw, 88px);
+      right: clamp(24px, 6vw, 88px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 350ms ease, transform 350ms ease;
+    }
+
+    .topbar.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-14px);
+    }
+
+    .wordmark {
+      max-width: 100%;
+      margin: 0;
+      color: transparent;
+      font-family: "Megazine Poster", sans-serif;
+      font-size: 2.5cm;
+      font-weight: 400;
+      letter-spacing: normal;
+      line-height: 0.95;
+      text-align: center;
+      background: linear-gradient(90deg, #9aca40 0%, #9aca40 28%, #de89e1 50%, #688bd4 72%, #688bd4 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .story-card {
+      top: 50%;
+      left: clamp(24px, 10vw, 144px);
+      width: min(460px, calc(100vw - 48px));
+      padding: clamp(24px, 3.2vw, 40px);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      border-radius: 22px;
+      background: rgba(15, 19, 22, 0.65);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, calc(-50% + 18px), 0);
+      transition: opacity 450ms ease, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .story-card.is-visible {
+      opacity: 1;
+      transform: translate3d(0, -50%, 0);
+    }
+
+    .story-card--right {
+      right: clamp(24px, 10vw, 144px);
+      left: auto;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: #9dc8dd;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 22px;
+      height: 1px;
+      content: "";
+      background: #9dc8dd;
+    }
+
+    .story-card h2 {
+      margin: 0 0 14px;
+      font-size: clamp(25px, 3.1vw, 38px);
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 1.08;
+    }
+
+    .story-card p:last-child {
+      margin: 0;
+      color: rgba(235, 241, 245, 0.77);
+      font-size: clamp(14px, 1.2vw, 16px);
+      line-height: 1.7;
+    }
+
+    .story-card > p:last-child,
+    .instructor-card__role {
+      text-align: justify;
+      text-justify: inter-word;
+    }
+
+    .instructor-card {
+      right: clamp(24px, 7vw, 112px);
+      left: auto;
+      width: min(680px, calc(100vw - 48px));
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .instructor-card__photo {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      object-fit: cover;
+      object-position: center;
+      background: #11161a;
+    }
+
+    .instructor-card__name {
+      margin: 0 0 8px;
+      color: #f6f7f8;
+      font-size: clamp(22px, 2.4vw, 32px);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+    }
+
+    .instructor-card__role,
+    .instructor-card__tags {
+      margin: 0;
+      color: rgba(235, 241, 245, 0.76);
+      line-height: 1.65;
+    }
+
+    .instructor-card__role {
+      font-size: clamp(13px, 1.05vw, 15px);
+    }
+
+    .instructor-card__tags {
+      margin-top: 14px;
+      color: #9dc8dd;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      line-height: 1.9;
+      text-transform: uppercase;
+    }
+
+    .scroll-cue {
+      bottom: clamp(26px, 5vh, 52px);
+      left: clamp(24px, 6vw, 88px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(235, 241, 245, 0.72);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .scroll-cue::before {
+      width: 30px;
+      height: 1px;
+      content: "";
+      background: #9dc8dd;
+      animation: cue-pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes cue-pulse {
+      50% { opacity: 0.35; }
+    }
+
+    @media (max-width: 640px) {
+      .story-card,
+      .story-card--right {
+        top: auto;
+        right: 20px;
+        bottom: 13vh;
+        left: 20px;
+        width: auto;
+        padding: 23px;
+        border-radius: 18px;
+        transform: translate3d(0, 14px, 0);
+      }
+
+      .story-card.is-visible {
+        transform: translate3d(0, 0, 0);
+      }
+
+      .story-card h2 {
+        font-size: clamp(25px, 7vw, 32px);
+      }
+
+      .story-card p:last-child {
+        font-size: 14px;
+      }
+
+      .instructor-card {
+        bottom: 9vh;
+        grid-template-columns: 104px 1fr;
+        gap: 16px;
+      }
+
+      .instructor-card__photo {
+        aspect-ratio: 3 / 4;
+      }
+
+      .instructor-card__name {
+        font-size: 20px;
+      }
+
+      .instructor-card__role {
+        font-size: 12px;
+      }
+
+      .instructor-card__tags {
+        margin-top: 8px;
+        font-size: 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .story-card,
+      .story-card.is-visible {
+        transition: none;
+      }
+
+      .scroll-cue::before {
+        animation: none;
+      }
+    }
+
+    .resource-sequence {
+      position: relative;
+      height: 800vh;
+      background: #050607;
+    }
+
+    .resource-header {
+      position: absolute;
+      z-index: 2;
+      top: clamp(24px, 4.5vh, 48px);
+      left: clamp(24px, 6vw, 88px);
+    }
+
+    .resource-header h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 38px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+
+    .resource-card {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      width: min(760px, calc(100vw - 48px));
+      max-height: calc(100vh - 190px);
+      overflow-y: auto;
+      padding: clamp(24px, 3vw, 38px);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      border-radius: 22px;
+      background: rgba(15, 19, 22, 0.18);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-50%, calc(-50% + 18px), 0);
+      transition: opacity 450ms ease, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .resource-card.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, -50%, 0);
+    }
+
+    .resource-card h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+
+    .resource-description {
+      margin: 0;
+      color: rgba(235, 241, 245, 0.72);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .resource-file-list {
+      display: grid;
+      gap: 10px;
+      margin: 24px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .resource-file {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .resource-file__details {
+      min-width: 0;
+    }
+
+    .resource-file__name {
+      margin: 0;
+      color: #f5f7f8;
+      font-size: 14px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .resource-file__type {
+      margin: 5px 0 0;
+      color: #9dc8dd;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .resource-download {
+      flex: 0 0 auto;
+      padding: 9px 13px;
+      border: 1px solid rgba(157, 200, 221, 0.55);
+      border-radius: 999px;
+      color: #eaf5fa;
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    .resource-download:hover,
+    .resource-download:focus-visible {
+      background: #9dc8dd;
+      color: #071015;
+    }
+
+    .resource-empty,
+    .resource-error {
+      margin: 0;
+      color: rgba(235, 241, 245, 0.72);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .resource-scroll-cue {
+      right: clamp(24px, 6vw, 88px);
+      left: auto;
+    }
+
+    @media (max-width: 640px) {
+      .resource-card {
+        max-height: calc(100vh - 160px);
+        padding: 22px;
+        border-radius: 18px;
+      }
+
+      .resource-file {
+        gap: 10px;
+        padding: 11px;
+      }
+
+      .resource-file__name {
+        font-size: 12px;
+      }
+
+      .resource-download {
+        padding: 8px 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .resource-card {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="sequence" id="sequence" aria-label="ACS_LAB automotive control systems">
+      <div class="stage">
+        <canvas
+          class="sequence-canvas"
+          id="sequence-canvas"
+          width="1280"
+          height="720"
+          role="img"
+          aria-label="Automotive product animation controlled by scrolling"
+        ></canvas>
+        <header class="topbar">
+          <p class="wordmark">Automotive Control Systems</p>
+          <p class="wordmark">AEZG510/AELZG510</p>
+        </header>
+
+        <article class="story-card" data-start="0.08" data-end="0.31" aria-hidden="true">
+          <p class="eyebrow">AEZG510/AELZG510</p>
+          <h2>Automotive Control Systems</h2>
+          <p>Hands-on learning of automotive control systems, ECU interfacing and programming, sensor and actuator integration, vehicle dynamics, and real-time embedded control strategies. Practical exposure to Electronic Throttle Control (ETC), Steer-by-Wire, and Brake-by-Wire technologies, along with PID, LQR, and Fuzzy Logic-based control algorithms. Focus on MATLAB/Simulink-based mathematical modelling, system identification, Model-Based Design (MBD), embedded ECU development, hardware interfacing, Hardware-in-the-Loop (HIL) simulation, real-time testing, and controller validation.</p>
+        </article>
+
+        <article class="story-card story-card--right" data-start="0.39" data-end="0.63" aria-hidden="true">
+          <p class="eyebrow">DEZG545</p>
+          <h2>Advanced Control Engineering</h2>
+          <p>Practical implementation of advanced control engineering concepts, PID and state-space controllers, system modelling, system identification, and dynamic system analysis. Hands-on exposure to Linear Quadratic Regulator (LQR), optimal control, feedback and state-feedback control strategies, transfer function development, mathematical modelling, and simulation using MATLAB and Simulink. Focus on controller design, stability analysis, transient response, performance evaluation, real-time control implementation, and validation of dynamic systems.</p>
+        </article>
+
+        <article class="story-card" data-start="0.70" data-end="0.94" aria-hidden="true">
+          <p class="eyebrow">A Message to Our Students</p>
+          <h2>From the instructors’ desk</h2>
+          <p>Dear Student, We are delighted to welcome you to the Automotive Controls Lab! The lab provides hands-on experiential learning that complements your theory sessions through remote labs (online access to physical equipment) and virtual labs (software-based simulations). The lab instructor will guide you through the exercises as per the schedule communicated in advance. This is your lab, and we request your cooperation in following the prescribed procedures and restoring equipment to its original settings after each session to ensure a smooth experience for everyone. We have put considerable effort into setting up the lab and preparing this manual, which includes troubleshooting tips and FAQs. Your feedback is always welcome to help us improve the learning experience for you and future students. Please feel free to reach out if you have any questions. We sincerely acknowledge <strong>Mr. Vennishmuthu Vajiravelu</strong>, Guest Faculty, for his valuable contributions to the development of this lab. Thank you, and wishing you an engaging and fulfilling academic term!</p>
+        </article>
+
+        <article class="story-card instructor-card" data-start="0.95" data-end="1" aria-hidden="true">
+          <img
+            class="instructor-card__photo"
+            src="./instructor/abinesh-k.jpeg"
+            alt="Instructor working in the Automotive Control System and Autonomous Vehicle Research Lab"
+          >
+          <div>
+            <p class="eyebrow">Lead Lab Instructor</p>
+            <h2 class="instructor-card__name">Abinesh K</h2>
+            <p class="instructor-card__role">Automotive Control System and Autonomous Vehicle Research Lab at BITS-Pilani Hyderabad campus. WILP division.</p>
+            <p class="instructor-card__tags">ROS2 &nbsp;|&nbsp; MATLAB &nbsp;|&nbsp; Fusion360 CAD &nbsp;|&nbsp; KiCad &nbsp;|&nbsp; Agentic / Gen AI</p>
+          </div>
+        </article>
+
+        <div class="scroll-cue" aria-hidden="true">Scroll to explore</div>
+      </div>
+    </section>
+
+    <section class="resource-sequence" id="resource-sequence" aria-label="ACS_LAB resource downloads">
+      <div class="stage resource-stage">
+        <canvas
+          class="sequence-canvas"
+          id="resource-canvas"
+          width="1280"
+          height="720"
+          role="img"
+          aria-label="Automotive product sequence with resource downloads"
+        ></canvas>
+        <header class="resource-header">
+          <p class="eyebrow">ACS_LAB / KNOWLEDGE HUB</p>
+          <h1>Resource Downloads</h1>
+        </header>
+
+        <article class="resource-card" data-category="Guides" data-start="0.08" data-end="0.32" aria-hidden="true">
+          <p class="eyebrow">GUIDES</p>
+          <h2>Lab Guides &amp; Resources</h2>
+          <p class="resource-description">Guides and supporting files from the Guides resource folder.</p>
+          <ul class="resource-file-list" data-resource-list="Guides" aria-label="Guides downloads">
+            <li class="resource-empty">Loading resources...</li>
+          </ul>
+        </article>
+
+        <article class="resource-card" data-category="ACS" data-start="0.39" data-end="0.64" aria-hidden="true">
+          <p class="eyebrow">ACS</p>
+          <h2>Automotive Control Systems</h2>
+          <p class="resource-description">Presentations and supporting files from the ACS resource folder.</p>
+          <ul class="resource-file-list" data-resource-list="ACS" aria-label="ACS downloads">
+            <li class="resource-empty">Loading resources...</li>
+          </ul>
+        </article>
+
+        <article class="resource-card" data-category="ACE" data-start="0.71" data-end="1" aria-hidden="true">
+          <p class="eyebrow">ACE</p>
+          <h2>Advanced Control Engineering</h2>
+          <p class="resource-description">Presentations and supporting files from the ACE resource folder.</p>
+          <ul class="resource-file-list" data-resource-list="ACE" aria-label="ACE downloads">
+            <li class="resource-empty">Loading resources...</li>
+          </ul>
+        </article>
+
+        <div class="scroll-cue resource-scroll-cue" aria-hidden="true">Scroll to browse resources</div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="ignition-audio" preload="auto" src="./audio/dragon-studio-car-engine-roaring-376881.mp3"></audio>
+
+  <script>
+    (() => {
+      const ignitionAudio = document.getElementById("ignition-audio");
+      let isAtHome = window.scrollY <= 1;
+      let playbackPending = false;
+      let interactionFallbackPending = false;
+
+      function removeInteractionFallback() {
+        window.removeEventListener("pointerdown", playAfterInteraction);
+        window.removeEventListener("keydown", playAfterInteraction);
+        interactionFallbackPending = false;
+      }
+
+      function playAfterInteraction() {
+        removeInteractionFallback();
+        playIgnition();
+      }
+
+      async function playIgnition() {
+        if (playbackPending) return;
+        playbackPending = true;
+
+        try {
+          ignitionAudio.pause();
+          ignitionAudio.currentTime = 0;
+          await ignitionAudio.play();
+          removeInteractionFallback();
+        } catch (error) {
+          if (error.name === "NotAllowedError") {
+            if (interactionFallbackPending) return;
+            interactionFallbackPending = true;
+            window.addEventListener("pointerdown", playAfterInteraction, { once: true });
+            window.addEventListener("keydown", playAfterInteraction, { once: true });
+            return;
+          }
+          console.error("Could not play the startup ignition sound.", error);
+        } finally {
+          playbackPending = false;
+        }
+      }
+
+      window.addEventListener("scroll", () => {
+        const atHome = window.scrollY <= 1;
+        if (atHome && !isAtHome) playIgnition();
+        isAtHome = atHome;
+      }, { passive: true });
+
+      playIgnition();
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const frameCount = 124;
+      const sequence = document.getElementById("sequence");
+      const canvas = document.getElementById("sequence-canvas");
+      const context = canvas.getContext("2d");
+      const topbar = document.querySelector(".topbar");
+      const cards = Array.from(document.querySelectorAll(".story-card"));
+      const frames = new Array(frameCount);
+      let desiredFrame = 0;
+      let renderPending = false;
+
+      function scheduleRender() {
+        if (renderPending) return;
+        renderPending = true;
+        requestAnimationFrame(render);
+      }
+
+      function render() {
+        renderPending = false;
+        const maxScroll = sequence.offsetHeight - window.innerHeight;
+        const sectionProgress = maxScroll > 0
+          ? Math.min(1, Math.max(0, (window.scrollY - sequence.offsetTop) / maxScroll))
+          : 0;
+        const hasScrolled = window.scrollY > sequence.offsetTop + 1;
+        topbar.classList.toggle("is-hidden", hasScrolled);
+        topbar.setAttribute("aria-hidden", String(hasScrolled));
+
+        desiredFrame = Math.round(sectionProgress * (frameCount - 1));
+
+        let frameToDraw = frames[desiredFrame];
+        if (!frameToDraw || !frameToDraw.complete || frameToDraw.naturalWidth === 0) {
+          for (let distance = 1; distance < frameCount; distance += 1) {
+            const before = frames[desiredFrame - distance];
+            const after = frames[desiredFrame + distance];
+            if (before && before.complete && before.naturalWidth > 0) {
+              frameToDraw = before;
+              break;
+            }
+            if (after && after.complete && after.naturalWidth > 0) {
+              frameToDraw = after;
+              break;
+            }
+          }
+        }
+
+        if (frameToDraw && frameToDraw.complete && frameToDraw.naturalWidth > 0) {
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(frameToDraw, 0, 0, canvas.width, canvas.height);
+        }
+
+        cards.forEach((card) => {
+          const visible = sectionProgress >= Number(card.dataset.start)
+            && sectionProgress <= Number(card.dataset.end);
+          card.classList.toggle("is-visible", visible);
+          card.setAttribute("aria-hidden", String(!visible));
+        });
+      }
+
+      function loadFrame(index) {
+        const image = new Image();
+        frames[index] = image;
+        image.onload = scheduleRender;
+        image.src = `./exploded%20images/ezgif-frame-${String(index + 1).padStart(3, "0")}.png`;
+      }
+
+      function loadRemainingFrames() {
+        let nextFrame = 1;
+        const loadChunk = () => {
+          const chunkEnd = Math.min(frameCount, nextFrame + 10);
+          while (nextFrame < chunkEnd) {
+            loadFrame(nextFrame);
+            nextFrame += 1;
+          }
+          if (nextFrame < frameCount) scheduleIdle(loadChunk);
+        };
+        scheduleIdle(loadChunk);
+      }
+
+      function scheduleIdle(callback) {
+        if ("requestIdleCallback" in window) {
+          window.requestIdleCallback(callback, { timeout: 1000 });
+        } else {
+          window.setTimeout(callback, 80);
+        }
+      }
+
+      loadFrame(0);
+      loadRemainingFrames();
+      window.addEventListener("scroll", scheduleRender, { passive: true });
+      window.addEventListener("resize", scheduleRender, { passive: true });
+      scheduleRender();
+    })();
+  </script>
+  <script>
+    (() => {
+      const frameCount = 192;
+      const sequence = document.getElementById("resource-sequence");
+      const canvas = document.getElementById("resource-canvas");
+      const context = canvas.getContext("2d");
+      const cards = Array.from(document.querySelectorAll(".resource-card"));
+      const resourceLists = new Map(
+        Array.from(document.querySelectorAll("[data-resource-list]"))
+          .map((list) => [list.dataset.resourceList, list])
+      );
+      const frames = new Array(frameCount);
+      let renderPending = false;
+
+      function scheduleRender() {
+        if (renderPending) return;
+        renderPending = true;
+        requestAnimationFrame(render);
+      }
+
+      function render() {
+        renderPending = false;
+        const maxScroll = sequence.offsetHeight - window.innerHeight;
+        const progress = maxScroll > 0
+          ? Math.min(1, Math.max(0, (window.scrollY - sequence.offsetTop) / maxScroll))
+          : 0;
+        const frameIndex = Math.round(progress * (frameCount - 1));
+        let frame = frames[frameIndex];
+
+        if (!frame || !frame.complete || frame.naturalWidth === 0) {
+          for (let distance = 1; distance < frameCount; distance += 1) {
+            const previous = frames[frameIndex - distance];
+            const next = frames[frameIndex + distance];
+            if (previous && previous.complete && previous.naturalWidth > 0) {
+              frame = previous;
+              break;
+            }
+            if (next && next.complete && next.naturalWidth > 0) {
+              frame = next;
+              break;
+            }
+          }
+        }
+
+        if (frame && frame.complete && frame.naturalWidth > 0) {
+          context.clearRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(frame, 0, 0, canvas.width, canvas.height);
+        }
+
+        cards.forEach((card) => {
+          const visible = progress >= Number(card.dataset.start)
+            && progress <= Number(card.dataset.end);
+          card.classList.toggle("is-visible", visible);
+          card.setAttribute("aria-hidden", String(!visible));
+        });
+      }
+
+      function loadFrame(index) {
+        const image = new Image();
+        frames[index] = image;
+        image.onload = scheduleRender;
+        image.src = `./exploded%20images%202/ezgif-frame-${String(index + 1).padStart(3, "0")}.png`;
+      }
+
+      function scheduleIdle(callback) {
+        if ("requestIdleCallback" in window) {
+          window.requestIdleCallback(callback, { timeout: 1000 });
+        } else {
+          window.setTimeout(callback, 80);
+        }
+      }
+
+      function loadRemainingFrames() {
+        let nextFrame = 1;
+        const loadChunk = () => {
+          const chunkEnd = Math.min(frameCount, nextFrame + 10);
+          while (nextFrame < chunkEnd) {
+            loadFrame(nextFrame);
+            nextFrame += 1;
+          }
+          if (nextFrame < frameCount) scheduleIdle(loadChunk);
+        };
+        scheduleIdle(loadChunk);
+      }
+
+      function renderResourceFiles(category, files) {
+        const list = resourceLists.get(category);
+        if (!list) throw new Error(`Missing resource list for ${category}.`);
+
+        list.replaceChildren();
+        if (files.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "resource-empty";
+          empty.textContent = "No files are available in this folder yet.";
+          list.append(empty);
+          return;
+        }
+
+        files.forEach((file) => {
+          const item = document.createElement("li");
+          item.className = "resource-file";
+
+          const details = document.createElement("div");
+          details.className = "resource-file__details";
+
+          const name = document.createElement("p");
+          name.className = "resource-file__name";
+          name.textContent = file.name;
+
+          const type = document.createElement("p");
+          type.className = "resource-file__type";
+          type.textContent = file.type || "FILE";
+
+          const download = document.createElement("a");
+          download.className = "resource-download";
+          download.href = file.url;
+          download.download = file.name;
+          download.textContent = "Download";
+
+          details.append(name, type);
+          item.append(details, download);
+          list.append(item);
+        });
+      }
+
+      async function loadResources() {
+        try {
+          const response = await fetch("./api/resources", { cache: "no-store" });
+          if (!response.ok) throw new Error(`Resource request failed (${response.status}).`);
+
+          const groups = await response.json();
+          ["Guides", "ACS", "ACE"].forEach((category) => {
+            if (!Array.isArray(groups[category])) {
+              throw new Error(`Invalid resource list for ${category}.`);
+            }
+            renderResourceFiles(category, groups[category]);
+          });
+        } catch (error) {
+          console.error("Could not load resource downloads.", error);
+          resourceLists.forEach((list) => {
+            const message = document.createElement("li");
+            message.className = "resource-error";
+            message.textContent = "Resource files could not be loaded. Start the website with python server.py.";
+            list.replaceChildren(message);
+          });
+        }
+      }
+
+      loadFrame(0);
+      loadRemainingFrames();
+      loadResources();
+      window.addEventListener("scroll", scheduleRender, { passive: true });
+      window.addEventListener("resize", scheduleRender, { passive: true });
+      scheduleRender();
+    })();
+  </script>
+</body>
+</html>
